@@ -10,6 +10,9 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
+MAX_AUTO_WAIT_SECONDS = 120
+MAX_RETRY_ATTEMPTS = 40
+
 OK_CACHE_SECONDS = 60.0
 _WAIT_IN_DETAIL = re.compile(
     r"\s*(Блокировка будет снята через[^.]*\.?|"
@@ -28,10 +31,10 @@ def strip_wait_from_detail(detail: str | None) -> str | None:
 
 class ExternalApiError(Exception):
     def __init__(
-        self,
-        message: str,
-        status_code: int | None = None,
-        retry_after: float | None = None,
+            self,
+            message: str,
+            status_code: int | None = None,
+            retry_after: float | None = None,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
@@ -40,13 +43,13 @@ class ExternalApiError(Exception):
 
 class AccessCheck:
     def __init__(
-        self,
-        *,
-        ok: bool,
-        blocked: bool = False,
-        throttled: bool = False,
-        detail: str | None = None,
-        retry_after_seconds: float | None = None,
+            self,
+            *,
+            ok: bool,
+            blocked: bool = False,
+            throttled: bool = False,
+            detail: str | None = None,
+            retry_after_seconds: float | None = None,
     ) -> None:
         self.ok = ok
         self.blocked = blocked
@@ -57,10 +60,10 @@ class AccessCheck:
 
 class ExternalFilesClient:
     def __init__(
-        self,
-        base_url: str,
-        candidate_id: str,
-        client: httpx.AsyncClient | None = None,
+            self,
+            base_url: str,
+            candidate_id: str,
+            client: httpx.AsyncClient | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.candidate_id = candidate_id
@@ -107,9 +110,9 @@ class ExternalFilesClient:
         """Probe GET /api/files/names once; cached while ban/ok window lasts."""
         now = time.monotonic()
         if (
-            not force
-            and self._access_cache is not None
-            and now < self._access_cache_until
+                not force
+                and self._access_cache is not None
+                and now < self._access_cache_until
         ):
             cached = self._access_cache
             remaining = max(self._access_cache_until - now, 0.0)
@@ -163,9 +166,9 @@ class ExternalFilesClient:
         return check
 
     def _store_access_cache(
-        self,
-        check: AccessCheck,
-        ttl: float | None = None,
+            self,
+            check: AccessCheck,
+            ttl: float | None = None,
     ) -> None:
         if ttl is None:
             if check.blocked or check.throttled:
@@ -178,11 +181,11 @@ class ExternalFilesClient:
         self._access_cache_until = time.monotonic() + ttl
 
     async def _request(
-        self,
-        method: str,
-        path: str,
-        *,
-        json: dict[str, Any] | None = None,
+            self,
+            method: str,
+            path: str,
+            *,
+            json: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         response = await self._send(method, path, json=json)
         if response.status_code == 204 or not response.content:
@@ -190,35 +193,40 @@ class ExternalFilesClient:
         return response.json()
 
     async def _request_bytes(
-        self,
-        method: str,
-        path: str,
-        *,
-        json: dict[str, Any] | None = None,
+            self,
+            method: str,
+            path: str,
+            *,
+            json: dict[str, Any] | None = None,
     ) -> bytes:
         response = await self._send(method, path, json=json)
         return response.content
 
     async def _send(
-        self,
-        method: str,
-        path: str,
-        *,
-        json: dict[str, Any] | None = None,
-        max_attempts: int = 40,
+            self,
+            method: str,
+            path: str,
+            *,
+            json: dict[str, Any] | None = None,
+            max_attempts: int = MAX_RETRY_ATTEMPTS,
     ) -> httpx.Response:
         url = f"{self.base_url}{path}"
         for attempt in range(1, max_attempts + 1):
-            response = await self._client.request(
-                method,
-                url,
-                headers=self.headers,
-                json=json,
-            )
+            try:
+                response = await self._client.request(
+                    method,
+                    url,
+                    headers=self.headers,
+                    json=json,
+                )
+            except httpx.RequestError as exc:
+                raise ExternalApiError(
+                    f"Ошибка соединения с внешним API: {exc}"
+                ) from exc
             if response.status_code in (429, 403):
                 retry_after = self._retry_after_seconds(response)
                 detail = self._detail(response)
-                if response.status_code == 403 and retry_after > 120:
+                if response.status_code == 403 and retry_after > MAX_AUTO_WAIT_SECONDS:
                     raise ExternalApiError(
                         f"{detail} (Retry-After: {int(retry_after)}s)",
                         status_code=403,
