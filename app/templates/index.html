@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Скачивание — File Download{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Скачивание каталога</h1>
+  <p class="lead">Загрузка файлов через внешнее API с учётом лимитов и Retry-After.</p>
+</section>
+
+<section class="panel" id="progress-panel">
+  <h2>Прогресс</h2>
+  <dl class="stats">
+    <div>
+      <dt>Старт (НСК)</dt>
+      <dd id="started-at">—</dd>
+    </div>
+    <div>
+      <dt>Статус</dt>
+      <dd id="status-text">ожидание</dd>
+    </div>
+    <div>
+      <dt>Получено названий (N)</dt>
+      <dd id="names-received">0</dd>
+    </div>
+    <div>
+      <dt>Скачано (M)</dt>
+      <dd id="downloaded-count">0</dd>
+    </div>
+  </dl>
+  <p id="progress-message" class="message">Нажмите «Скачать данные», чтобы начать.</p>
+  <div class="bar" aria-hidden="true">
+    <div id="progress-bar" class="bar-fill" style="width: 0%"></div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    DownloadUI.initProgressPage();
+  });
+</script>
+{% endblock %}

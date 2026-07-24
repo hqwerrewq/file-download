@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Файлы — File Download{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Скачанные файлы</h1>
+  <p class="lead">Список по времени скачивания, выбор и расчёт частоты цифр.</p>
+</section>
+
+<section class="panel">
+  <div class="toolbar">
+    <label class="check">
+      <input type="checkbox" id="select-page" />
+      Все на странице
+    </label>
+    <label class="check">
+      <input type="checkbox" id="select-all" />
+      Вообще все
+    </label>
+    <button id="calculate-btn" class="btn" type="button">Произвести расчёты</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>Имя файла</th>
+          <th>Время скачивания</th>
+        </tr>
+      </thead>
+      <tbody id="files-body">
+        <tr><td colspan="3">Загрузка…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pager">
+    <button id="prev-page" class="btn btn-ghost" type="button">Назад</button>
+    <span id="page-info">стр. 1</span>
+    <button id="next-page" class="btn btn-ghost" type="button">Вперёд</button>
+  </div>
+</section>
+
+<section class="panel" id="stats-panel" hidden>
+  <h2>Результаты расчётов</h2>
+  <p id="stats-summary" class="message"></p>
+  <h3>Общая статистика</h3>
+  <div id="total-stats" class="digit-grid"></div>
+  <h3>По файлам</h3>
+  <div id="file-stats"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    FilesUI.init();
+  });
+</script>
+{% endblock %}
